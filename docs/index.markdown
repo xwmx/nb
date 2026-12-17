@@ -230,6 +230,7 @@ Also supported for various enhancements:
 [Links](https://en.wikipedia.org/wiki/Links_(web_browser)),
 [Lynx](https://en.wikipedia.org/wiki/Lynx_(web_browser)),
 [`mdcat`](https://github.com/swsnr/mdcat),
+[`mdd`](https://mddog.dev/),
 [`mdless`](https://github.com/ttscoff/mdless),
 [`mdv`](https://github.com/axiros/terminal_markdown_viewer),
 [Midnight Commander (`mc`)](https://en.wikipedia.org/wiki/Midnight_Commander),
@@ -1543,6 +1544,7 @@ Supported file types and tools include:
   - [`glow`](https://github.com/charmbracelet/glow)
   - [`lowdown`](https://kristaps.bsd.lv/lowdown)
   - [`mdcat`](https://github.com/swsnr/mdcat)
+  - [`mdd`](https://mddog.dev/)
   - [`mdless`](https://github.com/ttscoff/mdless)
   - [`mdv`](https://github.com/axiros/terminal_markdown_viewer)
 - PDF files:
@@ -10064,7 +10066,7 @@ Example Values: '0', '1'
 ```text
 Default: '' (default pager)
 
-Supported Values: 'bat', 'glow', 'lowdown', 'mdcat', 'mdless', 'mdv'
+Supported Values: 'bat', 'glow', 'lowdown', 'mdcat', 'mdd', 'mdless', 'mdv'
 ```
 
 <p>

@@ -20247,6 +20247,8 @@ Can't show archives. Export archive and expand to edit.\\n"
                "glow"                                           \
                "lowdown"                                        \
                "mdcat"                                          \
+               "mdd"                                            \
+               "mddog"                                          \
                "mdless"                                         \
                "mdv"
           then
@@ -20266,6 +20268,9 @@ Can't show archives. Export archive and expand to edit.\\n"
                 ;;
               mdcat)
                 mdcat --paginate
+                ;;
+              mdd|mddog)
+                mdd
                 ;;
               mdless)
                 mdless
