@@ -115,7 +115,7 @@ _nb_subcommands() {
   }
 
   local _nb_dir=
-  _nb_dir="$(nb env | grep 'NB_DIR' | cut -d = -f 2)"
+  _nb_dir="$(nb env | sed -n 's/^NB_DIR=//p')"
 
   if [[ -z "${_nb_dir:?}" ]] ||
      [[ ! -e "${_nb_dir}" ]]
