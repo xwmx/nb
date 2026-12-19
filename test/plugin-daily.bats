@@ -321,6 +321,178 @@ Example initial content.
 Example new content."
 }
 
+# `$NB_DAILY_FOLDER` ##########################################################
+
+@test "'nb daily <content>' with \$NB_DAILY_FOLDER adds new note in folder." {
+  {
+    "${_NB}" init
+    "${_NB}" plugins install "${NB_TEST_BASE_PATH}/../plugins/daily.nb-plugin"
+
+    declare _target_filename=
+    _target_filename="$(date "+%Y%m%d").md"
+  }
+
+  NB_DAILY_FOLDER="Example Folder" run "${_NB}" daily "Example content."
+
+  printf "\${status}: '%s'\\n" "${status}"
+  printf "\${output}: '%s'\\n" "${output}"
+
+  [[ "${status}"    ==  0 ]]
+
+  [[ "${output}"    =~  Added:\ .*Example\ Folder/${_target_filename} ]]
+
+  [[ -f "${NB_DIR}/home/Example Folder/${_target_filename}"           ]]
+  [[ ! -e "${NB_DIR}/home/${_target_filename}"                        ]]
+
+  grep -q "Example content." "${NB_DIR}/home/Example Folder/${_target_filename}"
+}
+
+@test "'nb daily <content>' with \$NB_DAILY_FOLDER adds content to existing note in folder." {
+  {
+    "${_NB}" init
+    "${_NB}" plugins install "${NB_TEST_BASE_PATH}/../plugins/daily.nb-plugin"
+
+    declare _target_filename=
+    _target_filename="$(date "+%Y%m%d").md"
+
+    NB_DAILY_FOLDER="//Example Folder//" "${_NB}" daily "Example initial content."
+  }
+
+  NB_DAILY_FOLDER="Example Folder" run "${_NB}" daily "Example new content."
+
+  printf "\${status}: '%s'\\n" "${status}"
+  printf "\${output}: '%s'\\n" "${output}"
+
+  [[ "${status}"    ==  0 ]]
+
+  [[ "${output}"    =~  Updated:\ .*Example\ Folder/${_target_filename} ]]
+
+  [[ "$(ls "${NB_DIR}/home/Example Folder")" == "${_target_filename}" ]]
+
+  grep -q "Example initial content." \
+    "${NB_DIR}/home/Example Folder/${_target_filename}"
+  grep -q "Example new content." \
+    "${NB_DIR}/home/Example Folder/${_target_filename}"
+}
+
+@test "'nb daily' with \$NB_DAILY_FOLDER prints note in folder." {
+  {
+    "${_NB}" init
+    "${_NB}" plugins install "${NB_TEST_BASE_PATH}/../plugins/daily.nb-plugin"
+
+    "${_NB}" add                                            \
+      --filename  "Example Folder/$(date "+%Y%m%d").md"     \
+      --content   "Example content."
+  }
+
+  NB_DAILY_FOLDER="Example Folder" run "${_NB}" daily
+
+  printf "\${status}: '%s'\\n" "${status}"
+  printf "\${output}: '%s'\\n" "${output}"
+
+  [[ "${status}"    ==  0 ]]
+
+  [[ "${output}"    =~  Example\ content\. ]]
+}
+
+@test "'nb daily --prev' with \$NB_DAILY_FOLDER lists only notes in folder." {
+  {
+    "${_NB}" init
+    "${_NB}" plugins install "${NB_TEST_BASE_PATH}/../plugins/daily.nb-plugin"
+
+    "${_NB}" add                                \
+      --filename  "43210101.md"                 \
+      --content   "# Daily 4321-01-01"
+
+    "${_NB}" add                                \
+      --filename  "Example Folder/43210202.md"  \
+      --content   "# Daily 4321-02-02"
+
+    "${_NB}" add                                \
+      --filename  "Example Folder/43210303.md"  \
+      --content   "# Daily 4321-03-03"
+  }
+
+  NB_DAILY_FOLDER="Example Folder" run "${_NB}" daily --prev
+
+  printf "\${status}: '%s'\\n" "${status}"
+  printf "\${output}: '%s'\\n" "${output}"
+
+  [[ "${status}"    -eq 0 ]]
+
+  [[ "${#lines[@]}" -eq 2 ]]
+
+  [[ "${lines[0]}"  =~  .*[.*0.*].*Daily\ 4321-03-03 ]]
+  [[ "${lines[1]}"  =~  .*[.*1.*].*Daily\ 4321-02-02 ]]
+}
+
+@test "'nb daily --prev' with \$NB_DAILY_FOLDER and no folder prints message." {
+  {
+    "${_NB}" init
+    "${_NB}" plugins install "${NB_TEST_BASE_PATH}/../plugins/daily.nb-plugin"
+
+    "${_NB}" add                        \
+      --filename  "43210101.md"         \
+      --content   "# Daily 4321-01-01"
+  }
+
+  NB_DAILY_FOLDER="Example Folder" run "${_NB}" daily --prev
+
+  printf "\${status}: '%s'\\n" "${status}"
+  printf "\${output}: '%s'\\n" "${output}"
+
+  [[ "${status}"    -eq 0 ]]
+
+  [[ "${output}"    ==  "Add the first daily note: nb daily <content>" ]]
+}
+
+@test "'nb daily <content>' with nested \$NB_DAILY_FOLDER adds and appends in nested folder." {
+  {
+    "${_NB}" init
+    "${_NB}" plugins install "${NB_TEST_BASE_PATH}/../plugins/daily.nb-plugin"
+
+    declare _target_filename=
+    _target_filename="$(date "+%Y%m%d").md"
+
+    NB_DAILY_FOLDER="Example/Nested" "${_NB}" daily "Example initial content."
+  }
+
+  NB_DAILY_FOLDER="Example/Nested" run "${_NB}" daily "Example new content."
+
+  printf "\${status}: '%s'\\n" "${status}"
+  printf "\${output}: '%s'\\n" "${output}"
+
+  [[ "${status}"    ==  0 ]]
+
+  [[ "${output}"    =~  Updated:\ .*Example/Nested/${_target_filename} ]]
+
+  [[ "$(ls "${NB_DIR}/home/Example/Nested")" == "${_target_filename}"  ]]
+  [[ ! -e "${NB_DIR}/home/Example/${_target_filename}"                 ]]
+
+  grep -q "Example initial content." \
+    "${NB_DIR}/home/Example/Nested/${_target_filename}"
+  grep -q "Example new content." \
+    "${NB_DIR}/home/Example/Nested/${_target_filename}"
+}
+
+@test "'nb daily <content>' with \$NB_DAILY_FOLDER outside the notebook exits with 1." {
+  {
+    "${_NB}" init
+    "${_NB}" plugins install "${NB_TEST_BASE_PATH}/../plugins/daily.nb-plugin"
+  }
+
+  NB_DAILY_FOLDER="Example/../../Outside" run "${_NB}" daily "Example content."
+
+  printf "\${status}: '%s'\\n" "${status}"
+  printf "\${output}: '%s'\\n" "${output}"
+
+  [[ "${status}"    ==  1 ]]
+
+  [[ "${output}"    =~  NB_DAILY_FOLDER\ must\ be\ inside\ the\ notebook ]]
+
+  [[ -z "$(find "${NB_DIR}" -name "[0-9]*.md")" ]]
+}
+
 # help ########################################################################
 
 @test "'help example' exits with status 0 and prints usage." {
