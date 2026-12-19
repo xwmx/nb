@@ -30,6 +30,9 @@ $(_color_primary "Description"):
   Previous day's logs can be listed with the \`--prev\` option. View a previous
   day's log by passing its \`<number>\` in the list.
 
+  Daily logs are stored in the notebook root. To store them in a folder
+  instead, set \`\$NB_DAILY_FOLDER\` to a path relative to the notebook root.
+
 $(_color_primary "Examples"):
   ${_ME} daily "Example note content."
   ${_ME} daily
@@ -67,11 +70,40 @@ _daily() {
   local _notebook_path=
   _notebook_path="$(_notebooks current --path)"
 
+  # Optional folder for daily notes, relative to the notebook root.
+  local _daily_folder="${NB_DAILY_FOLDER:-}"
+
+  while [[ "${_daily_folder:-}" == /* ]]
+  do
+    _daily_folder="${_daily_folder#/}"
+  done
+
+  while [[ "${_daily_folder:-}" == */ ]]
+  do
+    _daily_folder="${_daily_folder%/}"
+  done
+
+  if [[ "/${_daily_folder:-}/" =~ /\.\./ ]]
+  then
+    _exit_1 printf                                          \
+      "NB_DAILY_FOLDER must be inside the notebook: %s\\n"  \
+      "${NB_DAILY_FOLDER:-}"
+  fi
+
+  local _daily_path="${_notebook_path}"
+
+  if [[ -n "${_daily_folder:-}" ]]
+  then
+    _daily_path="${_notebook_path}/${_daily_folder}"
+  fi
+
   local _target_filename=
   _target_filename="$(date "+%Y%m%d").md"
 
+  local _target_selector="${_daily_folder:+${_daily_folder}/}${_target_filename}"
+
   local _target_path=
-  _target_path="${_notebook_path}/${_target_filename}"
+  _target_path="${_daily_path}/${_target_filename}"
 
   if [[ -z "${_content[*]:-}"       ]]
   then
@@ -88,14 +120,17 @@ _daily() {
   then
     local _daily_note_paths=()
 
-    _daily_note_paths=($(
-      find "${_notebook_path:-}"                                  \
-        -maxdepth 1                                               \
-        -type     f                                               \
-        -name     "[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].md"   \
-        | sort                                                    \
-        | sed '1!G;h;$!d' # https://stackoverflow.com/a/744093
-    ))
+    if [[ -d "${_daily_path:-}" ]]
+    then
+      _daily_note_paths=($(
+        find "${_daily_path:-}"                                   \
+          -maxdepth 1                                             \
+          -type     f                                             \
+          -name     "[0-9][0-9][0-9][0-9][0-9][0-9][0-9][0-9].md" \
+          | sort                                                  \
+          | sed '1!G;h;$!d' # https://stackoverflow.com/a/744093
+      ))
+    fi
 
     if ! ((${#_daily_note_paths[@]}))
     then
@@ -154,12 +189,13 @@ ${_formatted_content}"
 
     if [[ ! -e "${_target_path:-}"  ]]
     then
-      _add                                  \
-        --content "${_timestamped_content}" \
-        --filename "${_target_filename}"    \
+      # The folder is passed as a selector: `--filename` keeps one level only.
+      _add ${_daily_folder:+"${_daily_folder}/"}  \
+        --content "${_timestamped_content}"       \
+        --filename "${_target_filename}"          \
         --title     "Daily ${_datestamp:-}"
     else
-      _edit "${_target_filename}" --append "${_NEWLINE}${_timestamped_content}"
+      _edit "${_target_selector}" --append "${_NEWLINE}${_timestamped_content}"
     fi
   fi
 }
